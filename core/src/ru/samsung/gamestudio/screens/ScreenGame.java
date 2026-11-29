@@ -5,127 +5,136 @@ import static ru.samsung.gamestudio.MyGdxGame.SCR_WIDTH;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import ru.samsung.gamestudio.characters.Bird;
-import ru.samsung.gamestudio.components.MovingBackground;
+import java.util.Random;
+
 import ru.samsung.gamestudio.MyGdxGame;
-import ru.samsung.gamestudio.components.PointCounter;
+import ru.samsung.gamestudio.characters.Bird;
 import ru.samsung.gamestudio.characters.Tube;
+import ru.samsung.gamestudio.components.HealthBar;
+import ru.samsung.gamestudio.components.MovingBackground;
+import ru.samsung.gamestudio.components.PointCounter;
 
 public class ScreenGame implements Screen {
 
-    final int pointCounterMarginTop = 60;
-    final int pointCounterMarginRight = 400;
-
-    MyGdxGame myGdxGame;
+    MyGdxGame game;
 
     Bird bird;
     PointCounter pointCounter;
     MovingBackground background;
+    HealthBar healthBar;
 
-    int tubeCount = 3;
+    int tubeCount = 4;
     Tube[] tubes;
+    Texture upperTubeTex, downTubeTex;
+    Random random = new Random();
 
     int gamePoints;
+    int hp;
+    static final int MAX_HP = 3;
     boolean isGameOver;
 
-    public ScreenGame(MyGdxGame myGdxGame) {
-        this.myGdxGame = myGdxGame;
+    // управление скоростью мира
+    float worldSpeedMultiplier = 1f;
+    static final float SLOWDOWN_FACTOR = 0.15f; // до какой скорости замедляемся
+    static final float RECOVERY_SPEED  = 1.2f;  // как быстро возвращаемся к 1
+
+    public ScreenGame(MyGdxGame game) {
+        this.game = game;
+
+        upperTubeTex = new Texture("tubes/tube_flipped.png");
+        downTubeTex  = new Texture("tubes/tube.png");
+
+        background   = new MovingBackground("backgrounds/game_bg.png");
+        bird         = new Bird(160, SCR_HEIGHT / 2, 140, 110);
+        pointCounter = new PointCounter(SCR_WIDTH / 2, SCR_HEIGHT - 80, game.fontLarge);
+        healthBar    = new HealthBar(40, SCR_HEIGHT - 100, MAX_HP);
 
         initTubes();
-        background = new MovingBackground("backgrounds/game_bg.png");
-        bird = new Bird(20, SCR_HEIGHT / 2, 10, 250, 200);
-        pointCounter = new PointCounter(SCR_WIDTH - pointCounterMarginRight, SCR_HEIGHT - pointCounterMarginTop);
     }
-
 
     @Override
     public void show() {
         gamePoints = 0;
+        hp = MAX_HP;
         isGameOver = false;
-        bird.setY(SCR_HEIGHT / 2);
-        initTubes();
+        worldSpeedMultiplier = 1f;
+        bird.reset(SCR_HEIGHT / 2f);
+        for (int i = 0; i < tubeCount; i++) tubes[i].reset(i);
     }
 
     @Override
     public void render(float delta) {
-
         if (isGameOver) {
-            myGdxGame.screenRestart.gamePoints = gamePoints;
-            myGdxGame.setScreen(myGdxGame.screenRestart);
+            game.screenRestart.setPoints(gamePoints);
+            game.setScreen(game.screenRestart);
+            return;
         }
 
-        if (Gdx.input.justTouched()) {
-            bird.onClick();
+        if (Gdx.input.justTouched()) bird.onClick();
+
+        // плавное восстановление скорости мира после замедления
+        if (worldSpeedMultiplier < 1f) {
+            worldSpeedMultiplier = MathUtils.lerp(worldSpeedMultiplier, 1f, delta * RECOVERY_SPEED);
+            if (worldSpeedMultiplier > 0.99f) worldSpeedMultiplier = 1f;
         }
 
-        background.move();
-        bird.fly();
-        if (!bird.isInField()) {
-            System.out.println("not in field");
-            isGameOver = true;
-        }
+        // трубы и фон двигаются с учётом множителя
+        background.move(delta * worldSpeedMultiplier);
+        bird.update(delta); // птица двигается только по Y
+
+        if (!bird.isInField()) isGameOver = true;
+
         for (Tube tube : tubes) {
-            tube.move();
-            if (tube.isHit(bird)) {
-                isGameOver = true;
-                System.out.println("hit");
+            tube.move(delta * worldSpeedMultiplier);
+
+            if (tube.isHit(bird) && bird.canTakeDamage()) {
+                hp--;
+                bird.takeDamage();                       // мигание + подскок по Y
+                worldSpeedMultiplier = SLOWDOWN_FACTOR;  // мир резко замедляется
+                if (hp <= 0) isGameOver = true;
             } else if (tube.needAddPoint(bird)) {
-                gamePoints += 1;
+                gamePoints++;
                 tube.setPointReceived();
-                System.out.println(gamePoints);
             }
         }
 
-        ScreenUtils.clear(1, 0, 0, 1);
-        myGdxGame.camera.update();
-        myGdxGame.batch.setProjectionMatrix(myGdxGame.camera.combined);
-        myGdxGame.batch.begin();
+        ScreenUtils.clear(0.53f, 0.81f, 0.92f, 1f);
+        game.camera.update();
+        game.batch.setProjectionMatrix(game.camera.combined);
+        game.batch.begin();
 
-        background.draw(myGdxGame.batch);
-        bird.draw(myGdxGame.batch);
-        for (Tube tube : tubes) tube.draw(myGdxGame.batch);
-        pointCounter.draw(myGdxGame.batch, gamePoints);
+        background.draw(game.batch);
+        for (Tube tube : tubes) tube.draw(game.batch);
+        bird.draw(game.batch);
+        pointCounter.draw(game.batch, gamePoints);
+        healthBar.draw(game.batch, hp);
 
-        myGdxGame.batch.end();
+        game.batch.end();
     }
 
-    @Override
-    public void resize(int width, int height) {
-
-    }
-
-    @Override
-    public void pause() {
-
-    }
-
-    @Override
-    public void resume() {
-
-    }
-
-    @Override
-    public void hide() {
-
-    }
+    @Override public void resize(int width, int height) { }
+    @Override public void pause() { }
+    @Override public void resume() { }
+    @Override public void hide() { }
 
     @Override
     public void dispose() {
         bird.dispose();
         background.dispose();
         pointCounter.dispose();
-        for (int i = 0; i < tubeCount; i++) {
-            tubes[i].dispose();
-        }
+        healthBar.dispose();
+        upperTubeTex.dispose();
+        downTubeTex.dispose();
     }
 
-    void initTubes() {
+    private void initTubes() {
         tubes = new Tube[tubeCount];
         for (int i = 0; i < tubeCount; i++) {
-            tubes[i] = new Tube(tubeCount, i);
+            tubes[i] = new Tube(tubeCount, i, upperTubeTex, downTubeTex, random);
         }
     }
-
 }

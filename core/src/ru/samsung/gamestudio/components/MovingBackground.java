@@ -9,8 +9,8 @@ public class MovingBackground {
 
     Texture texture;
 
-    int texture1X, texture2X;
-    int speed = 3;
+    float texture1X, texture2X;
+    float speed = 90f;   // пиксели в секунду
 
     public MovingBackground(String pathToTexture) {
         texture1X = 0;
@@ -18,16 +18,13 @@ public class MovingBackground {
         texture = new Texture(pathToTexture);
     }
 
-    public void move() {
-        texture1X -= speed;
-        texture2X -= speed;
+    public void move(float delta) {
+        float dx = speed * delta;
+        texture1X -= dx;
+        texture2X -= dx;
 
-        if (texture1X <= -MyGdxGame.SCR_WIDTH) {
-            texture1X = MyGdxGame.SCR_WIDTH;
-        }
-        if (texture2X <= -MyGdxGame.SCR_WIDTH) {
-            texture2X = MyGdxGame.SCR_WIDTH;
-        }
+        if (texture1X <= -MyGdxGame.SCR_WIDTH) texture1X += 2f * MyGdxGame.SCR_WIDTH;
+        if (texture2X <= -MyGdxGame.SCR_WIDTH) texture2X += 2f * MyGdxGame.SCR_WIDTH;
     }
 
     public void draw(Batch batch) {
@@ -35,8 +32,5 @@ public class MovingBackground {
         batch.draw(texture, texture2X, 0, MyGdxGame.SCR_WIDTH + 2, MyGdxGame.SCR_HEIGHT);
     }
 
-    public void dispose() {
-        texture.dispose();
-    }
-
+    public void dispose() { texture.dispose(); }
 }

@@ -1,87 +1,83 @@
 package ru.samsung.gamestudio.screens;
 
+import static ru.samsung.gamestudio.MyGdxGame.SCR_HEIGHT;
+import static ru.samsung.gamestudio.MyGdxGame.SCR_WIDTH;
+
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import ru.samsung.gamestudio.components.MovingBackground;
 import ru.samsung.gamestudio.MyGdxGame;
+import ru.samsung.gamestudio.components.MovingBackground;
 import ru.samsung.gamestudio.components.PointCounter;
 import ru.samsung.gamestudio.components.TextButton;
 
 public class ScreenRestart implements Screen {
 
-    MyGdxGame myGdxGame;
-
+    MyGdxGame game;
     MovingBackground background;
-    TextButton buttonRestart;
     PointCounter pointCounter;
+    TextButton buttonRestart;
+    TextButton buttonMenu;
 
     int gamePoints;
+    final Vector3 tmpTouch = new Vector3();
 
-    public ScreenRestart(MyGdxGame myGdxGame) {
-        this.myGdxGame = myGdxGame;
+    public ScreenRestart(MyGdxGame game) {
+        this.game = game;
 
-        pointCounter = new PointCounter(750, 530);
-        buttonRestart = new TextButton(100, 400, "Restart");
-        background = new MovingBackground("backgrounds/restart_bg.png");
+        int bw = 420, bh = 130;
+        pointCounter  = new PointCounter(SCR_WIDTH / 2, SCR_HEIGHT - 240, game.fontLarge);
+        buttonRestart = new TextButton(SCR_WIDTH / 2, SCR_HEIGHT / 2 - 80,  "Restart", bw, bh, game.fontMedium);
+        buttonMenu    = new TextButton(SCR_WIDTH / 2, SCR_HEIGHT / 2 - 260, "Menu",    bw, bh, game.fontMedium);
+        background    = new MovingBackground("backgrounds/restart_bg.png");
     }
+
+    public void setPoints(int points) { this.gamePoints = points; }
 
     @Override
-    public void show() {
-
-    }
+    public void show() { }
 
     @Override
     public void render(float delta) {
-
         if (Gdx.input.justTouched()) {
+            tmpTouch.set(Gdx.input.getX(), Gdx.input.getY(), 0);
+            game.camera.unproject(tmpTouch);
 
-            Vector3 touch = myGdxGame.camera.unproject(
-                    new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0)
-            );
-
-            if (buttonRestart.isHit((int) touch.x, (int) touch.y)) {
-                myGdxGame.setScreen(myGdxGame.screenGame);
+            if (buttonRestart.isHit((int) tmpTouch.x, (int) tmpTouch.y)) {
+                game.setScreen(game.screenGame);
+            }
+            if (buttonMenu.isHit((int) tmpTouch.x, (int) tmpTouch.y)) {
+                game.setScreen(game.screenMenu);
             }
         }
 
-        ScreenUtils.clear(1, 0, 0, 1);
-        myGdxGame.camera.update();
-        myGdxGame.batch.setProjectionMatrix(myGdxGame.camera.combined);
-        myGdxGame.batch.begin();
+        background.move(delta);
 
-        background.draw(myGdxGame.batch);
-        buttonRestart.draw(myGdxGame.batch);
-        pointCounter.draw(myGdxGame.batch, gamePoints);
+        ScreenUtils.clear(0.53f, 0.81f, 0.92f, 1f);
+        game.camera.update();
+        game.batch.setProjectionMatrix(game.camera.combined);
+        game.batch.begin();
 
-        myGdxGame.batch.end();
+        background.draw(game.batch);
+        buttonRestart.draw(game.batch);
+        buttonMenu.draw(game.batch);
+        pointCounter.draw(game.batch, gamePoints);
+
+        game.batch.end();
     }
 
-    @Override
-    public void resize(int width, int height) {
-
-    }
-
-    @Override
-    public void pause() {
-
-    }
-
-    @Override
-    public void resume() {
-
-    }
-
-    @Override
-    public void hide() {
-
-    }
+    @Override public void resize(int width, int height) { }
+    @Override public void pause() { }
+    @Override public void resume() { }
+    @Override public void hide() { }
 
     @Override
     public void dispose() {
         background.dispose();
         buttonRestart.dispose();
+        buttonMenu.dispose();
+        pointCounter.dispose();
     }
 }

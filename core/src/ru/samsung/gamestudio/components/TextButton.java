@@ -1,6 +1,5 @@
 package ru.samsung.gamestudio.components;
 
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -8,40 +7,31 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 
 public class TextButton {
 
-    BitmapFont font;
-
     String text;
     Texture texture;
+    BitmapFont font;
 
-    int x, y;
-    int textX, textY;
+    int x, y; // x — левый край
     int buttonWidth, buttonHeight;
-    int textWidth, textHeight;
+    int textX, textY;
 
-    public TextButton(int x, int y, String text) {
+    public TextButton(int centerX, int y, String text,
+                      int buttonWidth, int buttonHeight, BitmapFont font) {
         this.text = text;
-        this.x = x;
+        this.font = font;
+        this.buttonWidth  = buttonWidth;
+        this.buttonHeight = buttonHeight;
+        this.x = centerX - buttonWidth / 2;
         this.y = y;
 
-        font = new BitmapFont();
-        font.getData().scale(5f);
-        font.setColor(Color.WHITE);
+        texture = new Texture("button_bg.png");
 
         GlyphLayout gl = new GlyphLayout(font, text);
-        textWidth = (int) gl.width;
-        textHeight = (int) gl.height;
-
-        texture = new Texture("button_bg.png");
-        buttonWidth = texture.getWidth();
-        buttonHeight = texture.getHeight();
-
-        textX = x + (buttonWidth - textWidth) / 2;
-        textY = y + (buttonHeight + textHeight) / 2;
+        textX = (int) (x + (buttonWidth  - gl.width)  / 2f);
+        textY = (int) (y + (buttonHeight + gl.height) / 2f);
     }
 
     public boolean isHit(int tx, int ty) {
-        System.out.println(tx + " - " + ty);
-        System.out.println(x + " - " + y);
         return tx >= x && tx <= x + buttonWidth
                 && ty >= y && ty <= y + buttonHeight;
     }
@@ -51,8 +41,5 @@ public class TextButton {
         font.draw(batch, text, textX, textY);
     }
 
-    public void dispose() {
-        texture.dispose();
-        font.dispose();
-    }
+    public void dispose() { texture.dispose(); }
 }
